@@ -1,4 +1,3 @@
-# Sistema Web Institucional e Administrativo — Ministério Recomeçar em Cristo (MIRC)
 
 Sistema desenvolvido em **Next.js (App Router) + TypeScript + Tailwind CSS + Prisma ORM**, preparado para **Supabase (PostgreSQL + Storage)** e hospedagem na **Vercel**.
 
