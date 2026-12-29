@@ -18,16 +18,59 @@ export async function POST(request: Request) {
     const observations = body.observations
       ? String(body.observations).trim()
       : null;
+    const ministryInterest = body.ministryInterest
+      ? String(body.ministryInterest).trim()
+      : null;
     const lgpdAccepted = body.lgpdAccepted === true;
 
-    if (!fullName || !phone || !address || !neighborhood || !city) {
+    if (
+      !fullName ||
+      !phone ||
+      !address ||
+      !neighborhood ||
+      !city ||
+      !birthDateRaw
+    ) {
       return NextResponse.json(
         {
           error:
-            "Preencha todos os campos obrigatórios: nome completo, telefone, endereço, bairro e cidade.",
+            "Preencha todos os campos obrigatórios: nome completo, telefone, data de nascimento, endereço, bairro e cidade.",
         },
         { status: 400 }
       );
+    }
+
+    if (typeof body.isBaptized !== "boolean") {
+      return NextResponse.json(
+        { error: "Informe se você já é batizado." },
+        { status: 400 }
+      );
+    }
+
+    const isBaptized = body.isBaptized;
+    const baptismDenom =
+      isBaptized && body.baptismDenom
+        ? String(body.baptismDenom).trim()
+        : null;
+
+    let wantsBaptism: boolean | null = null;
+    let acceptedJesus: boolean | null = null;
+
+    if (!isBaptized) {
+      if (typeof body.wantsBaptism !== "boolean") {
+        return NextResponse.json(
+          { error: "Informe se você deseja se batizar." },
+          { status: 400 }
+        );
+      }
+      if (typeof body.acceptedJesus !== "boolean") {
+        return NextResponse.json(
+          { error: "Informe se você já aceitou Jesus." },
+          { status: 400 }
+        );
+      }
+      wantsBaptism = body.wantsBaptism;
+      acceptedJesus = body.acceptedJesus;
     }
 
     if (!lgpdAccepted) {
@@ -40,15 +83,14 @@ export async function POST(request: Request) {
       );
     }
 
-    const birthDate = birthDateRaw ? new Date(`${birthDateRaw}T12:00:00`) : null;
-    if (birthDateRaw && Number.isNaN(birthDate?.getTime())) {
+    const birthDate = new Date(`${birthDateRaw.slice(0, 10)}T12:00:00`);
+    if (Number.isNaN(birthDate.getTime())) {
       return NextResponse.json(
         { error: "Data de nascimento inválida." },
         { status: 400 }
       );
     }
 
-    // Always force AGUARDANDO_APROVACAO on public registration
     const member = await prisma.member.create({
       data: {
         fullName,
@@ -59,6 +101,11 @@ export async function POST(request: Request) {
         birthDate,
         photoUrl,
         observations,
+        ministryInterest,
+        isBaptized,
+        baptismDenom,
+        wantsBaptism,
+        acceptedJesus,
         status: "AGUARDANDO_APROVACAO",
         lgpdAccepted: true,
         lgpdAcceptedAt: new Date(),

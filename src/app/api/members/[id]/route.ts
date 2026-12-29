@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth";
 import { calculateMemberFrequency } from "@/lib/attendance-calc";
+import { getBirthdayInfo } from "@/lib/birthday";
 import { recordAuditLog } from "@/lib/audit";
 
 export async function GET(
@@ -49,6 +50,7 @@ export async function GET(
       attendances,
       settings
     );
+    const birthday = getBirthdayInfo(member.birthDate);
 
     const attMap = new Map(attendances.map((a) => [a.serviceId, a.present]));
     const regStart = new Date(member.registrationDate);
@@ -73,7 +75,7 @@ export async function GET(
         present: attMap.get(s.id) === true,
       }));
 
-    return NextResponse.json({ member, frequency, history, settings });
+    return NextResponse.json({ member, frequency, birthday, history, settings });
   } catch (error) {
     if (error instanceof Error && error.message === "UNAUTHORIZED") {
       return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
@@ -148,6 +150,26 @@ export async function PATCH(
           body.observations !== undefined
             ? body.observations
             : existing.observations,
+        ministryInterest:
+          body.ministryInterest !== undefined
+            ? body.ministryInterest
+            : existing.ministryInterest,
+        isBaptized:
+          body.isBaptized !== undefined
+            ? Boolean(body.isBaptized)
+            : existing.isBaptized,
+        baptismDenom:
+          body.baptismDenom !== undefined
+            ? body.baptismDenom
+            : existing.baptismDenom,
+        wantsBaptism:
+          body.wantsBaptism !== undefined
+            ? body.wantsBaptism
+            : existing.wantsBaptism,
+        acceptedJesus:
+          body.acceptedJesus !== undefined
+            ? body.acceptedJesus
+            : existing.acceptedJesus,
         status: nextStatus,
         reviewedById: isApproval ? session.id : existing.reviewedById,
         reviewedAt: isApproval ? new Date() : existing.reviewedAt,

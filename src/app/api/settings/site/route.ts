@@ -48,6 +48,7 @@ export async function PUT(request: Request) {
         city: String(body.city || "").trim(),
         state: String(body.state || "").trim(),
         cep: String(body.cep || "").trim(),
+        mapsUrl: body.mapsUrl ? String(body.mapsUrl).trim() : null,
         phone: String(body.phone || "").trim(),
         whatsapp: String(body.whatsapp || "").trim(),
         pastorName: String(body.pastorName || "").trim(),

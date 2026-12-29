@@ -11,8 +11,14 @@ interface PendingMember {
   address: string;
   neighborhood: string;
   city: string;
+  birthDate: string | null;
   photoUrl: string | null;
   observations: string | null;
+  ministryInterest: string | null;
+  isBaptized: boolean;
+  baptismDenom: string | null;
+  wantsBaptism: boolean | null;
+  acceptedJesus: boolean | null;
   registrationDate: string;
 }
 
@@ -110,9 +116,46 @@ export default function AdminPendingPage() {
                   </p>
                   <p className="flex items-center gap-2">
                     <Calendar className="h-3.5 w-3.5 text-slate-400" />
-                    Enviado em{" "}
+                    Nascimento:{" "}
+                    {m.birthDate
+                      ? new Date(m.birthDate).toLocaleDateString("pt-BR")
+                      : "Não informado"}{" "}
+                    • Enviado em{" "}
                     {new Date(m.registrationDate).toLocaleDateString("pt-BR")}
                   </p>
+                </div>
+
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {m.isBaptized ? (
+                    <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                      Já batizado
+                      {m.baptismDenom ? ` (${m.baptismDenom})` : ""}
+                    </span>
+                  ) : (
+                    <>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                          m.wantsBaptism
+                            ? "bg-blue-100 text-blue-800"
+                            : "bg-slate-100 text-slate-700"
+                        }`}
+                      >
+                        {m.wantsBaptism
+                          ? "Deseja se batizar"
+                          : "Não deseja se batizar"}
+                      </span>
+                      {m.acceptedJesus !== null && (
+                        <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
+                          Aceitou Jesus: {m.acceptedJesus ? "Sim" : "Não"}
+                        </span>
+                      )}
+                    </>
+                  )}
+                  {m.ministryInterest && (
+                    <span className="rounded-full bg-purple-100 px-2.5 py-0.5 text-[11px] font-bold text-purple-800">
+                      {m.ministryInterest}
+                    </span>
+                  )}
                 </div>
 
                 {m.observations && (

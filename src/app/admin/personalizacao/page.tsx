@@ -21,6 +21,7 @@ interface SiteSettingsForm {
   city: string;
   state: string;
   cep: string;
+  mapsUrl: string;
   phone: string;
   whatsapp: string;
   pastorName: string;
@@ -47,6 +48,7 @@ export default function AdminSiteCustomizationPage() {
             ...d.settings,
             logoUrl: d.settings.logoUrl || "",
             heroImageUrl: d.settings.heroImageUrl || "",
+            mapsUrl: d.settings.mapsUrl || "",
             youtubeUrl: d.settings.youtubeUrl || "",
             facebookUrl: d.settings.facebookUrl || "",
             additionalInfo: d.settings.additionalInfo || "",
@@ -355,6 +357,18 @@ export default function AdminSiteCustomizationPage() {
                 type="text"
                 value={form.cep}
                 onChange={(e) => setForm({ ...form, cep: e.target.value })}
+                className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm"
+              />
+            </div>
+            <div className="sm:col-span-3">
+              <label className="block text-xs font-semibold text-slate-700">
+                Link do Google Maps
+              </label>
+              <input
+                type="url"
+                value={form.mapsUrl}
+                onChange={(e) => setForm({ ...form, mapsUrl: e.target.value })}
+                placeholder="https://maps.app.goo.gl/..."
                 className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm"
               />
             </div>

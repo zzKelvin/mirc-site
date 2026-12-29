@@ -11,6 +11,7 @@ import {
   MapPin,
   Phone,
   Calendar,
+  Cake,
 } from "lucide-react";
 import { AdminShell } from "@/components/AdminShell";
 import { WhatsAppModal } from "@/components/WhatsAppModal";
@@ -26,6 +27,11 @@ interface MemberDetailResponse {
     birthDate: string | null;
     photoUrl: string | null;
     observations: string | null;
+    ministryInterest: string | null;
+    isBaptized: boolean;
+    baptismDenom: string | null;
+    wantsBaptism: boolean | null;
+    acceptedJesus: boolean | null;
     status: string;
     registrationDate: string;
   };
@@ -37,6 +43,13 @@ interface MemberDetailResponse {
     label: string;
     color: string;
   };
+  birthday: {
+    daysUntil: number;
+    isToday: boolean;
+    isSoon: boolean;
+    formattedDate: string;
+    label: string;
+  } | null;
   history: Array<{
     serviceId: string;
     title: string;
@@ -51,6 +64,7 @@ export default function MemberDetailPage() {
   const id = String(params.id || "");
   const [data, setData] = useState<MemberDetailResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [waCategory, setWaCategory] = useState<string | undefined>(undefined);
   const [waOpen, setWaOpen] = useState(false);
 
   useEffect(() => {
@@ -127,22 +141,65 @@ export default function MemberDetailPage() {
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setWaOpen(true)}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#1F8A4C] px-5 py-3 text-sm font-bold text-white hover:bg-[#186e3c]"
-            >
-              <MessageCircle className="h-4 w-4" />
-              Enviar mensagem pelo WhatsApp
-            </button>
+            <div className="flex flex-wrap gap-2.5">
+              {data.birthday && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setWaCategory("ANIVERSARIO");
+                    setWaOpen(true);
+                  }}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-pink-200 bg-pink-50 px-4 py-3 text-sm font-bold text-pink-700 hover:bg-pink-100"
+                >
+                  <Cake className="h-4 w-4" />
+                  Mensagem de Aniversário
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setWaCategory(undefined);
+                  setWaOpen(true);
+                }}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#1F8A4C] px-5 py-3 text-sm font-bold text-white hover:bg-[#186e3c]"
+              >
+                <MessageCircle className="h-4 w-4" />
+                WhatsApp
+              </button>
+            </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <div className="rounded-2xl border border-slate-200 bg-white p-4">
-              <p className="text-xs font-semibold text-slate-500">Status</p>
-              <p className="mt-1 text-lg font-bold text-slate-900">
-                {data.member.status}
+              <p className="text-xs font-semibold text-slate-500">Aniversário</p>
+              <p className="mt-1 text-base font-bold text-slate-900">
+                {data.birthday
+                  ? `${data.birthday.formattedDate} (${data.birthday.label})`
+                  : "Não informado"}
               </p>
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-white p-4">
+              <p className="text-xs font-semibold text-slate-500">Batismo</p>
+              <p className="mt-1 text-base font-bold text-slate-900">
+                {data.member.isBaptized
+                  ? `Sim${data.member.baptismDenom ? ` (${data.member.baptismDenom})` : ""}`
+                  : data.member.wantsBaptism
+                    ? "Não (Deseja se batizar)"
+                    : "Não batizado"}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-white p-4">
+              <p className="text-xs font-semibold text-slate-500">
+                Ministério / Fé
+              </p>
+              <p className="mt-1 text-sm font-bold text-slate-900">
+                {data.member.ministryInterest || "Nenhum selecionado"}
+              </p>
+              {!data.member.isBaptized && data.member.acceptedJesus !== null && (
+                <p className="text-xs text-slate-500">
+                  Aceitou Jesus: {data.member.acceptedJesus ? "Sim" : "Não"}
+                </p>
+              )}
             </div>
             <div className="rounded-2xl border border-slate-200 bg-white p-4">
               <p className="text-xs font-semibold text-slate-500">
@@ -150,18 +207,6 @@ export default function MemberDetailPage() {
               </p>
               <p className="mt-1 text-lg font-bold text-slate-900">
                 {data.frequency.consecutiveAbsences} culto(s)
-              </p>
-            </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-4">
-              <p className="text-xs font-semibold text-slate-500">
-                Última Presença
-              </p>
-              <p className="mt-1 text-lg font-bold text-slate-900">
-                {data.frequency.lastPresenceDate
-                  ? new Date(
-                      data.frequency.lastPresenceDate
-                    ).toLocaleDateString("pt-BR")
-                  : "Nenhuma"}
               </p>
             </div>
             <div className="rounded-2xl border border-slate-200 bg-white p-4">
@@ -235,6 +280,7 @@ export default function MemberDetailPage() {
           onClose={() => setWaOpen(false)}
           memberName={data.member.fullName}
           phone={data.member.phone}
+          defaultCategory={waCategory}
         />
       )}
     </AdminShell>

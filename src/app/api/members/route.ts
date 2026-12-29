@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth";
 import { ensureSeeded } from "@/lib/seed";
 import { calculateMemberFrequency } from "@/lib/attendance-calc";
+import { getBirthdayInfo } from "@/lib/birthday";
 import { recordAuditLog } from "@/lib/audit";
 
 export async function GET(request: Request) {
@@ -14,6 +15,7 @@ export async function GET(request: Request) {
     const search = (searchParams.get("search") || "").trim().toLowerCase();
     const status = searchParams.get("status") || "";
     const level = searchParams.get("level") || "";
+    const baptism = searchParams.get("baptism") || "";
     const onlyFollowUp = searchParams.get("followUp") === "true";
     const sortBy = searchParams.get("sortBy") || "name";
     const sortOrder = searchParams.get("sortOrder") === "desc" ? "desc" : "asc";
@@ -46,9 +48,11 @@ export async function GET(request: Request) {
         settings,
         now
       );
+      const birthday = getBirthdayInfo(m.birthDate, now);
       return {
         ...m,
         frequency,
+        birthday,
       };
     });
 
@@ -72,6 +76,14 @@ export async function GET(request: Request) {
       enriched = enriched.filter((m) => m.frequency.level === level);
     }
 
+    if (baptism === "baptized") {
+      enriched = enriched.filter((m) => m.isBaptized);
+    } else if (baptism === "not_baptized") {
+      enriched = enriched.filter((m) => !m.isBaptized);
+    } else if (baptism === "wants_baptism") {
+      enriched = enriched.filter((m) => !m.isBaptized && m.wantsBaptism === true);
+    }
+
     if (onlyFollowUp) {
       enriched = enriched.filter(
         (m) => m.status === "ATIVO" && m.frequency.needsFollowUp
@@ -90,6 +102,10 @@ export async function GET(request: Request) {
         cmp = ta - tb;
       } else if (sortBy === "absences") {
         cmp = a.frequency.consecutiveAbsences - b.frequency.consecutiveAbsences;
+      } else if (sortBy === "birthdays") {
+        const da = a.birthday ? a.birthday.daysUntil : 9999;
+        const db = b.birthday ? b.birthday.daysUntil : 9999;
+        cmp = da - db;
       } else {
         cmp = a.fullName.localeCompare(b.fullName, "pt-BR");
       }
@@ -117,10 +133,11 @@ export async function POST(request: Request) {
     const body = await request.json();
     const fullName = String(body.fullName || "").trim();
     const phone = String(body.phone || "").trim();
+    const birthDateRaw = body.birthDate ? String(body.birthDate).trim() : "";
 
-    if (!fullName || !phone) {
+    if (!fullName || !phone || !birthDateRaw) {
       return NextResponse.json(
-        { error: "Nome completo e telefone são obrigatórios." },
+        { error: "Nome completo, telefone e data de nascimento são obrigatórios." },
         { status: 400 }
       );
     }
@@ -135,12 +152,12 @@ export async function POST(request: Request) {
       ? body.status
       : "ATIVO";
 
-    const birthDate = body.birthDate
-      ? new Date(`${String(body.birthDate).slice(0, 10)}T12:00:00`)
-      : null;
+    const birthDate = new Date(`${birthDateRaw.slice(0, 10)}T12:00:00`);
     const registrationDate = body.registrationDate
       ? new Date(`${String(body.registrationDate).slice(0, 10)}T12:00:00`)
       : new Date();
+
+    const isBaptized = Boolean(body.isBaptized);
 
     const member = await prisma.member.create({
       data: {
@@ -153,6 +170,24 @@ export async function POST(request: Request) {
         photoUrl: body.photoUrl ? String(body.photoUrl).trim() : null,
         observations: body.observations
           ? String(body.observations).trim()
+          : null,
+        ministryInterest: body.ministryInterest
+          ? String(body.ministryInterest).trim()
+          : null,
+        isBaptized,
+        baptismDenom:
+          isBaptized && body.baptismDenom
+            ? String(body.baptismDenom).trim()
+            : null,
+        wantsBaptism: !isBaptized
+          ? typeof body.wantsBaptism === "boolean"
+            ? body.wantsBaptism
+            : null
+          : null,
+        acceptedJesus: !isBaptized
+          ? typeof body.acceptedJesus === "boolean"
+            ? body.acceptedJesus
+            : null
           : null,
         status,
         registrationDate,

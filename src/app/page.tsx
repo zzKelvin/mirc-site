@@ -33,17 +33,20 @@ export default async function HomePage() {
 
   const churchName = settings?.churchName || "Ministério Recomeçar em Cristo";
   const shortName = settings?.shortName || "MIRC";
-  const fullAddress = `${settings?.address || "Rua Emílio Moura, 17"}, ${
-    settings?.neighborhood || "Parque São Pedro"
+  const fullAddress = `${settings?.address || "R. Emílio Moura, 66"}, ${
+    settings?.neighborhood || "Tarumã"
   }, ${settings?.city || "Manaus"} - ${settings?.state || "AM"}${
     settings?.cep ? `, CEP ${settings.cep}` : ""
   }`;
   const mapsQuery = encodeURIComponent(
-    `${settings?.address || "Rua Emílio Moura, 17"}, ${
-      settings?.neighborhood || "Parque São Pedro"
-    }, ${settings?.city || "Manaus"} - ${settings?.state || "AM"}`
+    `${settings?.address || "R. Emílio Moura, 66"}, ${
+      settings?.neighborhood || "Tarumã"
+    }, ${settings?.city || "Manaus"} - ${settings?.state || "AM"}, ${
+      settings?.cep || "69021-320"
+    }`
   );
-  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${mapsQuery}`;
+  const mapsUrl =
+    settings?.mapsUrl || "https://maps.app.goo.gl/rJRKsCZrGMVduVLa8";
   const mapsEmbedUrl = `https://maps.google.com/maps?q=${mapsQuery}&t=&z=16&ie=UTF8&iwloc=&output=embed`;
   const whatsappHref = formatWhatsAppLink(
     settings?.whatsapp || "5592999990000",

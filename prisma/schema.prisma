@@ -35,6 +35,11 @@ model Member {
   birthDate        DateTime?
   photoUrl         String?
   observations     String?
+  ministryInterest String?
+  isBaptized       Boolean   @default(false)
+  baptismDenom     String?
+  wantsBaptism     Boolean?
+  acceptedJesus    Boolean?
   status           String    @default("ATIVO") // ATIVO | INATIVO | AGUARDANDO_APROVACAO | AFASTADO
   registrationDate DateTime  @default(now())
   lgpdAccepted     Boolean   @default(false)
@@ -116,6 +121,7 @@ model SiteSettings {
   city            String
   state           String
   cep             String
+  mapsUrl         String?
   phone           String
   whatsapp        String
   pastorName      String

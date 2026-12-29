@@ -12,6 +12,13 @@ import {
 } from "lucide-react";
 import { PublicHeader } from "@/components/PublicHeader";
 
+const MINISTRY_OPTIONS = [
+  "Ministério de Dança",
+  "Ministério de Mídia",
+  "Ministério de Boas-Vindas",
+  "Ministério de Louvor",
+];
+
 export default function PublicRegisterPage() {
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
@@ -19,6 +26,11 @@ export default function PublicRegisterPage() {
   const [neighborhood, setNeighborhood] = useState("");
   const [city, setCity] = useState("Manaus");
   const [birthDate, setBirthDate] = useState("");
+  const [ministryInterest, setMinistryInterest] = useState("");
+  const [isBaptized, setIsBaptized] = useState<"" | "sim" | "nao">("");
+  const [baptismDenom, setBaptismDenom] = useState("");
+  const [wantsBaptism, setWantsBaptism] = useState<"" | "sim" | "nao">("");
+  const [acceptedJesus, setAcceptedJesus] = useState<"" | "sim" | "nao">("");
   const [observations, setObservations] = useState("");
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [lgpdAccepted, setLgpdAccepted] = useState(false);
@@ -51,6 +63,19 @@ export default function PublicRegisterPage() {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError("");
+
+    if (!birthDate) {
+      setError("Informe sua data de nascimento.");
+      return;
+    }
+    if (!isBaptized) {
+      setError("Informe se você já é batizado.");
+      return;
+    }
+    if (isBaptized === "nao" && (!wantsBaptism || !acceptedJesus)) {
+      setError("Responda se deseja se batizar e se já aceitou Jesus.");
+      return;
+    }
     if (!lgpdAccepted) {
       setError(
         "Você precisa concordar com a Política de Privacidade e tratamento de dados (LGPD)."
@@ -69,8 +94,15 @@ export default function PublicRegisterPage() {
           address,
           neighborhood,
           city,
-          birthDate: birthDate || null,
+          birthDate,
           photoUrl,
+          ministryInterest: ministryInterest || null,
+          isBaptized: isBaptized === "sim",
+          baptismDenom: isBaptized === "sim" ? baptismDenom || null : null,
+          wantsBaptism:
+            isBaptized === "nao" ? wantsBaptism === "sim" : null,
+          acceptedJesus:
+            isBaptized === "nao" ? acceptedJesus === "sim" : null,
           observations: observations || null,
           lgpdAccepted,
         }),
@@ -215,10 +247,11 @@ export default function PublicRegisterPage() {
 
                 <div>
                   <label className="block text-sm font-semibold text-slate-700">
-                    Data de nascimento (opcional)
+                    Data de nascimento *
                   </label>
                   <input
                     type="date"
+                    required
                     value={birthDate}
                     onChange={(e) => setBirthDate(e.target.value)}
                     className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-[#1F8A4C] focus:outline-none focus:ring-2 focus:ring-[#1F8A4C]/20"
@@ -248,7 +281,7 @@ export default function PublicRegisterPage() {
                     required
                     value={neighborhood}
                     onChange={(e) => setNeighborhood(e.target.value)}
-                    placeholder="Ex: Parque São Pedro"
+                    placeholder="Ex: Tarumã"
                     className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-[#1F8A4C] focus:outline-none focus:ring-2 focus:ring-[#1F8A4C]/20"
                   />
                 </div>
@@ -267,6 +300,145 @@ export default function PublicRegisterPage() {
                   />
                 </div>
 
+                {/* Ministério de interesse (Opcional) */}
+                <div className="sm:col-span-2">
+                  <label className="block text-sm font-semibold text-slate-700">
+                    Se você fosse participar de algum ministério, qual você se
+                    identificaria? (opcional)
+                  </label>
+                  <select
+                    value={ministryInterest}
+                    onChange={(e) => setMinistryInterest(e.target.value)}
+                    className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-[#1F8A4C] focus:outline-none focus:ring-2 focus:ring-[#1F8A4C]/20"
+                  >
+                    <option value="">Selecione uma opção (opcional)</option>
+                    {MINISTRY_OPTIONS.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Batismo e Fé */}
+                <div className="sm:col-span-2 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700">
+                      Você já é batizado? *
+                    </label>
+                    <div className="mt-2 flex gap-4">
+                      <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+                        <input
+                          type="radio"
+                          name="isBaptized"
+                          required
+                          checked={isBaptized === "sim"}
+                          onChange={() => {
+                            setIsBaptized("sim");
+                            setWantsBaptism("");
+                            setAcceptedJesus("");
+                          }}
+                          className="h-4 w-4 text-[#1F8A4C]"
+                        />
+                        Sim
+                      </label>
+                      <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+                        <input
+                          type="radio"
+                          name="isBaptized"
+                          required
+                          checked={isBaptized === "nao"}
+                          onChange={() => {
+                            setIsBaptized("nao");
+                            setBaptismDenom("");
+                          }}
+                          className="h-4 w-4 text-[#1F8A4C]"
+                        />
+                        Não
+                      </label>
+                    </div>
+                  </div>
+
+                  {isBaptized === "sim" && (
+                    <div>
+                      <label className="block text-sm font-semibold text-slate-700">
+                        Qual Denominação? (opcional)
+                      </label>
+                      <input
+                        type="text"
+                        value={baptismDenom}
+                        onChange={(e) => setBaptismDenom(e.target.value)}
+                        placeholder="Ex: MIRC, Batista, Assembleia de Deus..."
+                        className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm focus:border-[#1F8A4C] focus:outline-none"
+                      />
+                    </div>
+                  )}
+
+                  {isBaptized === "nao" && (
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div>
+                        <label className="block text-sm font-semibold text-slate-700">
+                          Deseja se batizar? *
+                        </label>
+                        <div className="mt-2 flex gap-4">
+                          <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+                            <input
+                              type="radio"
+                              name="wantsBaptism"
+                              required
+                              checked={wantsBaptism === "sim"}
+                              onChange={() => setWantsBaptism("sim")}
+                              className="h-4 w-4 text-[#1F8A4C]"
+                            />
+                            Sim
+                          </label>
+                          <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+                            <input
+                              type="radio"
+                              name="wantsBaptism"
+                              required
+                              checked={wantsBaptism === "nao"}
+                              onChange={() => setWantsBaptism("nao")}
+                              className="h-4 w-4 text-[#1F8A4C]"
+                            />
+                            Não
+                          </label>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-semibold text-slate-700">
+                          Já aceitou Jesus? *
+                        </label>
+                        <div className="mt-2 flex gap-4">
+                          <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+                            <input
+                              type="radio"
+                              name="acceptedJesus"
+                              required
+                              checked={acceptedJesus === "sim"}
+                              onChange={() => setAcceptedJesus("sim")}
+                              className="h-4 w-4 text-[#1F8A4C]"
+                            />
+                            Sim
+                          </label>
+                          <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+                            <input
+                              type="radio"
+                              name="acceptedJesus"
+                              required
+                              checked={acceptedJesus === "nao"}
+                              onChange={() => setAcceptedJesus("nao")}
+                              className="h-4 w-4 text-[#1F8A4C]"
+                            />
+                            Não
+                          </label>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
                 <div className="sm:col-span-2">
                   <label className="block text-sm font-semibold text-slate-700">
                     Observações (opcional)
@@ -275,7 +447,7 @@ export default function PublicRegisterPage() {
                     rows={3}
                     value={observations}
                     onChange={(e) => setObservations(e.target.value)}
-                    placeholder="Pedido de oração, ministério de interesse ou informações adicionais..."
+                    placeholder="Pedido de oração ou informações adicionais..."
                     className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-[#1F8A4C] focus:outline-none focus:ring-2 focus:ring-[#1F8A4C]/20"
                   />
                 </div>

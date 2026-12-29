@@ -12,6 +12,7 @@ import {
   X,
   Upload,
   Loader2,
+  Cake,
 } from "lucide-react";
 import { AdminShell } from "@/components/AdminShell";
 import { WhatsAppModal } from "@/components/WhatsAppModal";
@@ -26,6 +27,11 @@ interface MemberItem {
   birthDate: string | null;
   photoUrl: string | null;
   observations: string | null;
+  ministryInterest: string | null;
+  isBaptized: boolean;
+  baptismDenom: string | null;
+  wantsBaptism: boolean | null;
+  acceptedJesus: boolean | null;
   status: string;
   registrationDate: string;
   frequency: {
@@ -35,6 +41,13 @@ interface MemberItem {
     label: string;
     color: string;
   };
+  birthday: {
+    daysUntil: number;
+    isToday: boolean;
+    isSoon: boolean;
+    formattedDate: string;
+    label: string;
+  } | null;
 }
 
 const STATUS_LABELS: Record<string, string> = {
@@ -44,12 +57,20 @@ const STATUS_LABELS: Record<string, string> = {
   AFASTADO: "Afastado",
 };
 
+const MINISTRY_OPTIONS = [
+  "Ministério de Dança",
+  "Ministério de Mídia",
+  "Ministério de Boas-Vindas",
+  "Ministério de Louvor",
+];
+
 export default function AdminMembersPage() {
   const [members, setMembers] = useState<MemberItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [levelFilter, setLevelFilter] = useState("");
+  const [baptismFilter, setBaptismFilter] = useState("");
   const [sortBy, setSortBy] = useState("name");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
 
@@ -71,6 +92,11 @@ export default function AdminMembersPage() {
     new Date().toISOString().slice(0, 10)
   );
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [ministryInterest, setMinistryInterest] = useState("");
+  const [isBaptized, setIsBaptized] = useState(false);
+  const [baptismDenom, setBaptismDenom] = useState("");
+  const [wantsBaptism, setWantsBaptism] = useState(false);
+  const [acceptedJesus, setAcceptedJesus] = useState(true);
   const [observations, setObservations] = useState("");
   const [status, setStatus] = useState("ATIVO");
 
@@ -78,6 +104,7 @@ export default function AdminMembersPage() {
   const [waTarget, setWaTarget] = useState<{
     name: string;
     phone: string;
+    category?: string;
   } | null>(null);
 
   async function loadMembers() {
@@ -86,6 +113,7 @@ export default function AdminMembersPage() {
     if (search) params.set("search", search);
     if (statusFilter) params.set("status", statusFilter);
     if (levelFilter) params.set("level", levelFilter);
+    if (baptismFilter) params.set("baptism", baptismFilter);
     params.set("sortBy", sortBy);
     params.set("sortOrder", sortOrder);
 
@@ -100,7 +128,7 @@ export default function AdminMembersPage() {
   useEffect(() => {
     const t = setTimeout(loadMembers, 180);
     return () => clearTimeout(t);
-  }, [search, statusFilter, levelFilter, sortBy, sortOrder]);
+  }, [search, statusFilter, levelFilter, baptismFilter, sortBy, sortOrder]);
 
   function openCreateModal() {
     setEditingMember(null);
@@ -112,6 +140,11 @@ export default function AdminMembersPage() {
     setBirthDate("");
     setRegistrationDate(new Date().toISOString().slice(0, 10));
     setPhotoUrl(null);
+    setMinistryInterest("");
+    setIsBaptized(false);
+    setBaptismDenom("");
+    setWantsBaptism(false);
+    setAcceptedJesus(true);
     setObservations("");
     setStatus("ATIVO");
     setFormError("");
@@ -128,6 +161,11 @@ export default function AdminMembersPage() {
     setBirthDate(m.birthDate ? m.birthDate.slice(0, 10) : "");
     setRegistrationDate(m.registrationDate.slice(0, 10));
     setPhotoUrl(m.photoUrl);
+    setMinistryInterest(m.ministryInterest || "");
+    setIsBaptized(m.isBaptized);
+    setBaptismDenom(m.baptismDenom || "");
+    setWantsBaptism(Boolean(m.wantsBaptism));
+    setAcceptedJesus(m.acceptedJesus ?? true);
     setObservations(m.observations || "");
     setStatus(m.status);
     setFormError("");
@@ -156,6 +194,10 @@ export default function AdminMembersPage() {
   async function handleSave(e: FormEvent) {
     e.preventDefault();
     setFormError("");
+    if (!birthDate) {
+      setFormError("A data de nascimento é obrigatória.");
+      return;
+    }
     setSaving(true);
     try {
       const payload = {
@@ -164,9 +206,14 @@ export default function AdminMembersPage() {
         address,
         neighborhood,
         city,
-        birthDate: birthDate || null,
+        birthDate,
         registrationDate,
         photoUrl,
+        ministryInterest: ministryInterest || null,
+        isBaptized,
+        baptismDenom: isBaptized ? baptismDenom || null : null,
+        wantsBaptism: !isBaptized ? wantsBaptism : null,
+        acceptedJesus: !isBaptized ? acceptedJesus : null,
         observations: observations || null,
         status,
       };
@@ -208,7 +255,7 @@ export default function AdminMembersPage() {
         {/* Top bar */}
         <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-1 flex-wrap items-center gap-3">
-            <div className="relative min-w-[220px] flex-1">
+            <div className="relative min-w-[200px] flex-1">
               <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
               <input
                 type="text"
@@ -244,6 +291,17 @@ export default function AdminMembersPage() {
             </select>
 
             <select
+              value={baptismFilter}
+              onChange={(e) => setBaptismFilter(e.target.value)}
+              className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+            >
+              <option value="">Batismo (Todos)</option>
+              <option value="baptized">Já batizados</option>
+              <option value="not_baptized">Não batizados</option>
+              <option value="wants_baptism">Desejam se batizar</option>
+            </select>
+
+            <select
               value={`${sortBy}:${sortOrder}`}
               onChange={(e) => {
                 const [by, ord] = e.target.value.split(":");
@@ -254,7 +312,8 @@ export default function AdminMembersPage() {
             >
               <option value="name:asc">Nome (A-Z)</option>
               <option value="name:desc">Nome (Z-A)</option>
-              <option value="lastPresence:desc">Última presença (recente)</option>
+              <option value="birthdays:asc">Próximos aniversários</option>
+              <option value="lastPresence:desc">Última presença</option>
               <option value="absences:desc">Mais ausências</option>
             </select>
           </div>
@@ -277,9 +336,9 @@ export default function AdminMembersPage() {
                 <tr>
                   <th className="px-4 py-3.5">Membro</th>
                   <th className="px-4 py-3.5">Telefone</th>
+                  <th className="px-4 py-3.5">Aniversário</th>
+                  <th className="px-4 py-3.5">Batismo</th>
                   <th className="px-4 py-3.5">Status</th>
-                  <th className="px-4 py-3.5">Última Presença</th>
-                  <th className="px-4 py-3.5">Ausências</th>
                   <th className="px-4 py-3.5">Frequência</th>
                   <th className="px-4 py-3.5 text-right">Ações</th>
                 </tr>
@@ -322,24 +381,75 @@ export default function AdminMembersPage() {
                               {m.fullName.charAt(0).toUpperCase()}
                             </div>
                           )}
-                          <span>{m.fullName}</span>
+                          <div>
+                            <span className="block">{m.fullName}</span>
+                            {m.ministryInterest && (
+                              <span className="text-[11px] font-normal text-slate-500">
+                                {m.ministryInterest}
+                              </span>
+                            )}
+                          </div>
                         </Link>
                       </td>
                       <td className="px-4 py-3 text-slate-600">{m.phone}</td>
                       <td className="px-4 py-3">
+                        {m.birthday ? (
+                          <div className="flex items-center gap-2">
+                            <div>
+                              <span className="block text-xs font-bold text-slate-800">
+                                {m.birthday.formattedDate}
+                              </span>
+                              <span
+                                className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                  m.birthday.isToday
+                                    ? "bg-pink-100 text-pink-700"
+                                    : m.birthday.isSoon
+                                      ? "bg-amber-100 text-amber-800"
+                                      : "bg-slate-100 text-slate-600"
+                                }`}
+                              >
+                                {m.birthday.label}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              title="Enviar mensagem de aniversário"
+                              onClick={() =>
+                                setWaTarget({
+                                  name: m.fullName,
+                                  phone: m.phone,
+                                  category: "ANIVERSARIO",
+                                })
+                              }
+                              className="rounded-lg p-1.5 text-pink-600 hover:bg-pink-50"
+                            >
+                              <Cake className="h-4 w-4" />
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="text-xs text-slate-400">—</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3">
+                        {m.isBaptized ? (
+                          <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
+                            Batizado
+                            {m.baptismDenom ? ` (${m.baptismDenom})` : ""}
+                          </span>
+                        ) : m.wantsBaptism ? (
+                          <span className="rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-800">
+                            Deseja se batizar
+                          </span>
+                        ) : (
+                          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
+                            Não batizado
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3">
                         <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
                           {STATUS_LABELS[m.status] || m.status}
                         </span>
-                      </td>
-                      <td className="px-4 py-3 text-slate-600">
-                        {m.frequency.lastPresenceDate
-                          ? new Date(
-                              m.frequency.lastPresenceDate
-                            ).toLocaleDateString("pt-BR")
-                          : "—"}
-                      </td>
-                      <td className="px-4 py-3 font-semibold text-slate-800">
-                        {m.frequency.consecutiveAbsences}
                       </td>
                       <td className="px-4 py-3">
                         <span
@@ -347,6 +457,9 @@ export default function AdminMembersPage() {
                           style={{ backgroundColor: m.frequency.color }}
                         >
                           {m.frequency.label}
+                          {m.frequency.consecutiveAbsences > 0
+                            ? ` (${m.frequency.consecutiveAbsences})`
+                            : ""}
                         </span>
                       </td>
                       <td className="px-4 py-3">
@@ -474,20 +587,15 @@ export default function AdminMembersPage() {
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700">
-                    Status
+                    Data de nascimento *
                   </label>
-                  <select
-                    value={status}
-                    onChange={(e) => setStatus(e.target.value)}
+                  <input
+                    type="date"
+                    required
+                    value={birthDate}
+                    onChange={(e) => setBirthDate(e.target.value)}
                     className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm"
-                  >
-                    <option value="ATIVO">Ativo</option>
-                    <option value="INATIVO">Inativo</option>
-                    <option value="AGUARDANDO_APROVACAO">
-                      Aguardando aprovação
-                    </option>
-                    <option value="AFASTADO">Afastado</option>
-                  </select>
+                  />
                 </div>
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-semibold text-slate-700">
@@ -524,14 +632,20 @@ export default function AdminMembersPage() {
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700">
-                    Data de nascimento
+                    Status
                   </label>
-                  <input
-                    type="date"
-                    value={birthDate}
-                    onChange={(e) => setBirthDate(e.target.value)}
+                  <select
+                    value={status}
+                    onChange={(e) => setStatus(e.target.value)}
                     className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm"
-                  />
+                  >
+                    <option value="ATIVO">Ativo</option>
+                    <option value="INATIVO">Inativo</option>
+                    <option value="AGUARDANDO_APROVACAO">
+                      Aguardando aprovação
+                    </option>
+                    <option value="AFASTADO">Afastado</option>
+                  </select>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700">
@@ -544,6 +658,72 @@ export default function AdminMembersPage() {
                     className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm"
                   />
                 </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Ministério de interesse (opcional)
+                  </label>
+                  <select
+                    value={ministryInterest}
+                    onChange={(e) => setMinistryInterest(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm"
+                  >
+                    <option value="">Nenhum selecionado</option>
+                    {MINISTRY_OPTIONS.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Batismo */}
+                <div className="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-3">
+                  <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-800">
+                    <input
+                      type="checkbox"
+                      checked={isBaptized}
+                      onChange={(e) => setIsBaptized(e.target.checked)}
+                      className="h-4 w-4 rounded text-[#1F8A4C]"
+                    />
+                    Já é batizado(a)
+                  </label>
+
+                  {isBaptized ? (
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700">
+                        Denominação (opcional)
+                      </label>
+                      <input
+                        type="text"
+                        value={baptismDenom}
+                        onChange={(e) => setBaptismDenom(e.target.value)}
+                        className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm"
+                      />
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap gap-6">
+                      <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700">
+                        <input
+                          type="checkbox"
+                          checked={wantsBaptism}
+                          onChange={(e) => setWantsBaptism(e.target.checked)}
+                          className="h-4 w-4 rounded text-[#1F8A4C]"
+                        />
+                        Deseja se batizar
+                      </label>
+                      <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700">
+                        <input
+                          type="checkbox"
+                          checked={acceptedJesus}
+                          onChange={(e) => setAcceptedJesus(e.target.checked)}
+                          className="h-4 w-4 rounded text-[#1F8A4C]"
+                        />
+                        Já aceitou Jesus
+                      </label>
+                    </div>
+                  )}
+                </div>
+
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-semibold text-slate-700">
                     Observações administrativas
@@ -584,6 +764,7 @@ export default function AdminMembersPage() {
           onClose={() => setWaTarget(null)}
           memberName={waTarget.name}
           phone={waTarget.phone}
+          defaultCategory={waTarget.category}
         />
       )}
     </AdminShell>
