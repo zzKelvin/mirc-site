@@ -3,6 +3,7 @@
 import { useEffect, useState, FormEvent, ChangeEvent } from "react";
 import { Save, Upload, Loader2, CheckCircle2 } from "lucide-react";
 import { AdminShell } from "@/components/AdminShell";
+import { validateAndCompressImage } from "@/lib/image-compress";
 
 interface SiteSettingsForm {
   churchName: string;
@@ -65,8 +66,12 @@ export default function AdminSiteCustomizationPage() {
     if (!file || !form) return;
     setUploadingField(field);
     try {
+      const compressed = await validateAndCompressImage(file, {
+        maxDimension: field === "logoUrl" ? 800 : 1600,
+        quality: 0.85,
+      });
       const fd = new FormData();
-      fd.append("file", file);
+      fd.append("file", compressed);
       fd.append("scope", "site");
       const res = await fetch("/api/upload", { method: "POST", body: fd });
       const data = await res.json();

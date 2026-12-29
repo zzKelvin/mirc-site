@@ -11,6 +11,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { PublicHeader } from "@/components/PublicHeader";
+import { validateAndCompressImage } from "@/lib/image-compress";
 
 const MINISTRY_OPTIONS = [
   "Ministério de Dança",
@@ -46,8 +47,12 @@ export default function PublicRegisterPage() {
     setError("");
     setUploading(true);
     try {
+      const compressed = await validateAndCompressImage(file, {
+        maxDimension: 900,
+        quality: 0.82,
+      });
       const formData = new FormData();
-      formData.append("file", file);
+      formData.append("file", compressed);
       formData.append("scope", "member-public");
       const res = await fetch("/api/upload", { method: "POST", body: formData });
       const data = await res.json();

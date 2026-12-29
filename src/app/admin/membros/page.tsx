@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { AdminShell } from "@/components/AdminShell";
 import { WhatsAppModal } from "@/components/WhatsAppModal";
+import { validateAndCompressImage } from "@/lib/image-compress";
 
 interface MemberItem {
   id: string;
@@ -177,8 +178,12 @@ export default function AdminMembersPage() {
     if (!file) return;
     setUploading(true);
     try {
+      const compressed = await validateAndCompressImage(file, {
+        maxDimension: 900,
+        quality: 0.82,
+      });
       const fd = new FormData();
-      fd.append("file", file);
+      fd.append("file", compressed);
       fd.append("scope", "member");
       const res = await fetch("/api/upload", { method: "POST", body: fd });
       const data = await res.json();

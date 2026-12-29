@@ -12,7 +12,7 @@ const ALLOWED_TYPES = new Set([
   "image/gif",
 ]);
 
-const MAX_BYTES = 5 * 1024 * 1024; // 5 MB
+const MAX_BYTES = 10 * 1024 * 1024; // 10 MB
 
 export async function POST(request: Request) {
   try {
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
 
     if (file.size > MAX_BYTES) {
       return NextResponse.json(
-        { error: "A imagem deve ter no máximo 5 MB." },
+        { error: "A imagem deve ter no máximo 10 MB." },
         { status: 400 }
       );
     }
