@@ -1,36 +1,28 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Sistema Web Institucional e Administrativo — Ministério Recomeçar em Cristo (MIRC)
 
-## Getting Started
+Sistema completo desenvolvido em **Next.js (App Router) + TypeScript + Tailwind CSS + Prisma ORM**, com área pública institucional, formulário público de cadastro (LGPD) e painel administrativo completo com controle de frequência, cálculo automático de ausências consecutivas, alertas configuráveis, integração WhatsApp, relatórios (Excel/PDF) e controle de permissões.
 
-First, run the development server:
+## Como executar localmente
 
 ```bash
+cd mirc-app
+npm install
+npx prisma db push
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Acesse:
+- **Site Institucional Público:** `http://localhost:3000`
+- **Formulário Público ("Quero fazer parte"):** `http://localhost:3000/cadastro`
+- **Painel Administrativo:** `http://localhost:3000/admin`
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Credenciais iniciais (seed automático)
+- **Administrador Principal:** `admin@mirc.org.br` / `Mirc@2026!`
+- **Secretário / Colaborador:** `secretaria@mirc.org.br` / `Sec@2026!`
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Migração para Supabase (PostgreSQL) em Produção
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Crie um projeto no [Supabase](https://supabase.com).
+2. Execute o script `supabase/schema.sql` no **SQL Editor** do Supabase (inclui todas as tabelas e políticas de Row Level Security - RLS).
+3. Altere `provider = "postgresql"` em `prisma/schema.prisma` e configure `DATABASE_URL` no `.env` com a string de conexão do Supabase PostgreSQL.
+4. Defina uma chave forte em `JWT_SECRET` nas variáveis de ambiente de produção.

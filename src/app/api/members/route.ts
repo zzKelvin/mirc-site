@@ -1,0 +1,186 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { requireAuth } from "@/lib/auth";
+import { ensureSeeded } from "@/lib/seed";
+import { calculateMemberFrequency } from "@/lib/attendance-calc";
+import { recordAuditLog } from "@/lib/audit";
+
+export async function GET(request: Request) {
+  try {
+    await requireAuth();
+    await ensureSeeded();
+
+    const { searchParams } = new URL(request.url);
+    const search = (searchParams.get("search") || "").trim().toLowerCase();
+    const status = searchParams.get("status") || "";
+    const level = searchParams.get("level") || "";
+    const onlyFollowUp = searchParams.get("followUp") === "true";
+    const sortBy = searchParams.get("sortBy") || "name";
+    const sortOrder = searchParams.get("sortOrder") === "desc" ? "desc" : "asc";
+
+    const [members, services, attendances, attSettings] = await Promise.all([
+      prisma.member.findMany({ orderBy: { fullName: "asc" } }),
+      prisma.service.findMany({ orderBy: { serviceDate: "desc" } }),
+      prisma.attendance.findMany(),
+      prisma.attendanceSettings.findUnique({ where: { id: "default" } }),
+    ]);
+
+    const settings = attSettings ?? {
+      normalMaxAbsences: 1,
+      attentionThreshold: 2,
+      warningThreshold: 3,
+      criticalThreshold: 4,
+      normalColor: "#16A34A",
+      attentionColor: "#EAB308",
+      warningColor: "#F97316",
+      criticalColor: "#DC2626",
+    };
+
+    const now = new Date();
+
+    let enriched = members.map((m) => {
+      const frequency = calculateMemberFrequency(
+        m,
+        services,
+        attendances,
+        settings,
+        now
+      );
+      return {
+        ...m,
+        frequency,
+      };
+    });
+
+    if (search) {
+      const digitsSearch = search.replace(/\D/g, "");
+      enriched = enriched.filter((m) => {
+        const nameMatch = m.fullName.toLowerCase().includes(search);
+        const phoneMatch =
+          m.phone.toLowerCase().includes(search) ||
+          (digitsSearch.length > 0 &&
+            m.phone.replace(/\D/g, "").includes(digitsSearch));
+        return nameMatch || phoneMatch;
+      });
+    }
+
+    if (status) {
+      enriched = enriched.filter((m) => m.status === status);
+    }
+
+    if (level) {
+      enriched = enriched.filter((m) => m.frequency.level === level);
+    }
+
+    if (onlyFollowUp) {
+      enriched = enriched.filter(
+        (m) => m.status === "ATIVO" && m.frequency.needsFollowUp
+      );
+    }
+
+    enriched.sort((a, b) => {
+      let cmp = 0;
+      if (sortBy === "lastPresence") {
+        const ta = a.frequency.lastPresenceDate
+          ? new Date(a.frequency.lastPresenceDate).getTime()
+          : 0;
+        const tb = b.frequency.lastPresenceDate
+          ? new Date(b.frequency.lastPresenceDate).getTime()
+          : 0;
+        cmp = ta - tb;
+      } else if (sortBy === "absences") {
+        cmp = a.frequency.consecutiveAbsences - b.frequency.consecutiveAbsences;
+      } else {
+        cmp = a.fullName.localeCompare(b.fullName, "pt-BR");
+      }
+      return sortOrder === "desc" ? -cmp : cmp;
+    });
+
+    return NextResponse.json({ members: enriched, settings });
+  } catch (error) {
+    if (error instanceof Error && error.message === "UNAUTHORIZED") {
+      return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
+    }
+    console.error("Members GET error:", error);
+    return NextResponse.json(
+      { error: "Erro ao listar membros." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const session = await requireAuth();
+    await ensureSeeded();
+
+    const body = await request.json();
+    const fullName = String(body.fullName || "").trim();
+    const phone = String(body.phone || "").trim();
+
+    if (!fullName || !phone) {
+      return NextResponse.json(
+        { error: "Nome completo e telefone são obrigatórios." },
+        { status: 400 }
+      );
+    }
+
+    const allowedStatuses = [
+      "ATIVO",
+      "INATIVO",
+      "AGUARDANDO_APROVACAO",
+      "AFASTADO",
+    ];
+    const status = allowedStatuses.includes(body.status)
+      ? body.status
+      : "ATIVO";
+
+    const birthDate = body.birthDate
+      ? new Date(`${String(body.birthDate).slice(0, 10)}T12:00:00`)
+      : null;
+    const registrationDate = body.registrationDate
+      ? new Date(`${String(body.registrationDate).slice(0, 10)}T12:00:00`)
+      : new Date();
+
+    const member = await prisma.member.create({
+      data: {
+        fullName,
+        phone,
+        address: String(body.address || "").trim(),
+        neighborhood: String(body.neighborhood || "").trim(),
+        city: String(body.city || "").trim(),
+        birthDate,
+        photoUrl: body.photoUrl ? String(body.photoUrl).trim() : null,
+        observations: body.observations
+          ? String(body.observations).trim()
+          : null,
+        status,
+        registrationDate,
+        lgpdAccepted: true,
+        lgpdAcceptedAt: new Date(),
+        reviewedById: session.id,
+        reviewedAt: new Date(),
+      },
+    });
+
+    await recordAuditLog({
+      userId: session.id,
+      userName: session.name,
+      action: "CREATE",
+      entity: "Member",
+      entityId: member.id,
+      details: `Membro cadastrado: ${member.fullName} (${member.status})`,
+    });
+
+    return NextResponse.json({ member }, { status: 201 });
+  } catch (error) {
+    if (error instanceof Error && error.message === "UNAUTHORIZED") {
+      return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
+    }
+    console.error("Members POST error:", error);
+    return NextResponse.json(
+      { error: "Erro ao cadastrar membro." },
+      { status: 500 }
+    );
+  }
+}
