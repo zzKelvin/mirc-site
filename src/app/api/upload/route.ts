@@ -62,10 +62,46 @@ export async function POST(request: Request) {
 
     const folder = scope === "site" ? "site" : "members";
     const filename = `${Date.now()}-${crypto.randomBytes(6).toString("hex")}.${ext}`;
+    const objectPath = `${folder}/${filename}`;
+    const buffer = Buffer.from(await file.arrayBuffer());
+
+    // Use Supabase Storage when configured (required on Vercel)
+    const supabaseUrl = process.env.SUPABASE_URL?.replace(/\/$/, "");
+    const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const bucket = process.env.SUPABASE_STORAGE_BUCKET || "mirc-uploads";
+
+    if (supabaseUrl && supabaseKey) {
+      const uploadRes = await fetch(
+        `${supabaseUrl}/storage/v1/object/${bucket}/${objectPath}`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${supabaseKey}`,
+            apikey: supabaseKey,
+            "Content-Type": file.type,
+            "x-upsert": "true",
+          },
+          body: buffer,
+        }
+      );
+
+      if (!uploadRes.ok) {
+        const errText = await uploadRes.text();
+        console.error("Supabase Storage upload error:", errText);
+        return NextResponse.json(
+          { error: "Erro ao enviar imagem para o armazenamento em nuvem." },
+          { status: 500 }
+        );
+      }
+
+      return NextResponse.json({
+        url: `${supabaseUrl}/storage/v1/object/public/${bucket}/${objectPath}`,
+      });
+    }
+
+    // Fallback to local disk for offline/local development
     const uploadDir = path.join(process.cwd(), "public", "uploads", folder);
     await mkdir(uploadDir, { recursive: true });
-
-    const buffer = Buffer.from(await file.arrayBuffer());
     await writeFile(path.join(uploadDir, filename), buffer);
 
     return NextResponse.json({
